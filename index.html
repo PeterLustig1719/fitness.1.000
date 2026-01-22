@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fitness Tracker Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        input[type="number"] { -moz-appearance: textfield; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+
+    <div class="sticky top-0 bg-gray-900/90 backdrop-blur-md border-b border-gray-800 p-4 z-10">
+        <div class="max-w-md mx-auto">
+            <h1 class="text-xl font-bold mb-4 text-blue-400">Fitness Tracker 2026</h1>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-800 p-3 rounded-xl border border-gray-700">
+                    <p class="text-xs text-gray-400 uppercase">Schnitt / Woche</p>
+                    <p id="avg-week" class="text-2xl font-bold text-green-400">0</p>
+                    <p class="text-[10px] text-gray-500">Ziel: 1.000</p>
+                </div>
+                <div class="bg-gray-800 p-3 rounded-xl border border-gray-700">
+                    <p class="text-xs text-gray-400 uppercase">Gesamt (Gewichtet)</p>
+                    <p id="total-weighted" class="text-2xl font-bold text-blue-400">0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-md mx-auto p-4 mb-24">
+        <div class="flex items-center justify-between mb-6 bg-gray-800 p-2 rounded-lg">
+            <button onclick="changeDate(-1)" class="p-2 text-blue-400">◀</button>
+            <input type="date" id="current-date" class="bg-transparent text-center font-bold outline-none" onchange="loadDayData()">
+            <button onclick="changeDate(1)" class="p-2 text-blue-400">▶</button>
+        </div>
+
+        <div class="space-y-4">
+            <div class="flex items-center justify-between bg-red-900/20 p-3 rounded-xl border border-red-800/30">
+                <span>Krank / Sondertag (Skip)</span>
+                <input type="checkbox" id="is-special" class="w-6 h-6 rounded" onchange="saveCurrentDay()">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3" id="input-fields">
+                </div>
+
+            <hr class="border-gray-800 my-4">
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="flex flex-col">
+                    <label class="text-xs text-gray-400 mb-1">Ausdauer (h)</label>
+                    <input type="number" step="0.5" id="cardio" class="bg-gray-800 p-3 rounded-lg border border-gray-700 outline-none focus:border-blue-500" placeholder="0" onchange="saveCurrentDay()">
+                </div>
+                <div class="flex flex-col">
+                    <label class="text-xs text-gray-400 mb-1">Supplements</label>
+                    <input type="text" id="supps" class="bg-gray-800 p-3 rounded-lg border border-gray-700 outline-none focus:border-blue-500" placeholder="kd..." onchange="saveCurrentDay()">
+                </div>
+            </div>
+        </div>
+
+        <button onclick="exportToExcel()" class="w-full mt-10 bg-gray-700 hover:bg-gray-600 p-4 rounded-xl font-bold flex items-center justify-center gap-2">
+            📊 Excel (.xlsx) Exportieren
+        </button>
+    </main>
+
+    <script>
+        // Configuration matching Excel weights
+        const EXERCISES = [
+            { id: 'pullups', label: 'Klimmzüge (x2)', w: 2 },
+            { id: 'dips', label: 'Dips (x2)', w: 2 },
+            { id: 'waden', label: 'Waden (x0.5)', w: 0.5 },
+            { id: 'brust', label: 'Brust', w: 1 },
+            { id: 'ruecken', label: 'Rücken', w: 1 },
+            { id: 'schultern', label: 'Schultern', w: 1 },
+            { id: 'bauch', label: 'Bauch', w: 1 },
+            { id: 'beine', label: 'Beine', w: 1 },
+            { id: 'bitri', label: 'Bi/Tri', w: 1 }
+        ];
+
+        let db = JSON.parse(localStorage.getItem('fitnessData') || '{}');
+
+        // Init UI
+        const inputGrid = document.getElementById('input-fields');
+        EXERCISES.forEach(ex => {
+            inputGrid.innerHTML += `
+                <div class="flex flex-col">
+                    <label class="text-xs text-gray-400 mb-1">${ex.label}</label>
+                    <input type="number" id="input-${ex.id}" class="bg-gray-800 p-3 rounded-lg border border-gray-700 outline-none focus:border-blue-500" placeholder="0" onchange="saveCurrentDay()">
+                </div>
+            `;
+        });
+
+        // Set today
+        document.getElementById('current-date').valueAsDate = new Date();
+
+        function loadDayData() {
+            const date = document.getElementById('current-date').value;
+            const data = db[date] || {};
+            
+            EXERCISES.forEach(ex => {
+                document.getElementById('input-' + ex.id).value = data[ex.id] || '';
+            });
+            document.getElementById('cardio').value = data.cardio || '';
+            document.getElementById('supps').value = data.supps || '';
+            document.getElementById('is-special').checked = !!data.isSpecial;
+            
+            updateStats();
+        }
+
+        function saveCurrentDay() {
+            const date = document.getElementById('current-date').value;
+            if(!db[date]) db[date] = {};
+
+            EXERCISES.forEach(ex => {
+                db[date][ex.id] = parseFloat(document.getElementById('input-' + ex.id).value) || 0;
+            });
+            db[date].cardio = parseFloat(document.getElementById('cardio').value) || 0;
+            db[date].supps = document.getElementById('supps').value;
+            db[date].isSpecial = document.getElementById('is-special').checked;
+
+            localStorage.setItem('fitnessData', JSON.stringify(db));
+            updateStats();
+        }
+
+        function updateStats() {
+            let totalWeighted = 0;
+            let specialDaysCount = 0;
+            let daysElapsed = 0;
+
+            // Sort dates to handle year-to-date logic
+            const dates = Object.keys(db).sort();
+            if (dates.length === 0) return;
+
+            const firstDate = new Date(dates[0]);
+            const today = new Date();
+            const timeDiff = today - firstDate;
+            const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) || 1;
+
+            Object.keys(db).forEach(d => {
+                const day = db[d];
+                if (day.isSpecial) {
+                    specialDaysCount++;
+                } else {
+                    EXERCISES.forEach(ex => {
+                        totalWeighted += (day[ex.id] || 0) * ex.w;
+                    });
+                }
+            });
+
+            // Logic: Total Weighted / (Elapsed Days - Special Days) * 7 (for weekly average)
+            const activeDays = daysDiff - specialDaysCount;
+            const avgPerDay = activeDays > 0 ? totalWeighted / activeDays : 0;
+            const avgPerWeek = avgPerDay * 7;
+
+            document.getElementById('total-weighted').innerText = totalWeighted.toLocaleString('de-DE', {maximumFractionDigits: 1});
+            document.getElementById('avg-week').innerText = avgPerWeek.toLocaleString('de-DE', {maximumFractionDigits: 1});
+        }
+
+        function changeDate(offset) {
+            const current = new Date(document.getElementById('current-date').value);
+            current.setDate(current.getDate() + offset);
+            document.getElementById('current-date').valueAsDate = current;
+            loadDayData();
+        }
+
+        function exportToExcel() {
+            const rows = Object.keys(db).map(date => {
+                const day = db[date];
+                let weighted = 0;
+                EXERCISES.forEach(ex => weighted += (day[ex.id] || 0) * ex.w);
+                return { Datum: date, ...day, SummeGewichtet: weighted };
+            });
+            
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "FitnessData");
+            XLSX.writeFile(workbook, `Fitness_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        loadDayData();
+    </script>
+</body>
+</html>
