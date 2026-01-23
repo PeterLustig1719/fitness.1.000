@@ -3,253 +3,236 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fitness Tracker 2026</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Fitness Tracker 1000</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { font-family: -apple-system, system-ui, sans-serif; background-color: #0f172a; color: white; }
         input[type="number"] { -moz-appearance: textfield; font-size: 16px !important; }
-        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        .stat-card-main { background: #111827; border: 2px solid #3b82f6; padding: 12px; border-radius: 1rem; }
-        .stat-card-sub { background: #1f2937; border: 1px solid #374151; padding: 8px; border-radius: 0.75rem; }
+        .stat-main { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 2px solid #3b82f6; }
     </style>
 </head>
-<body class="bg-gray-900 text-white min-h-screen pb-20">
+<body class="min-h-screen pb-24">
 
-    <div class="sticky top-0 bg-gray-900/95 backdrop-blur-md border-b border-gray-800 p-4 z-20">
-        <div class="max-w-md mx-auto space-y-3">
-            <div class="grid grid-cols-2 gap-3 text-center">
-                <div class="stat-card-main">
-                    <p class="text-[10px] text-blue-400 uppercase font-bold">Schnitt / Tag (A1)</p>
-                    <p id="avg-daily-week" class="text-2xl font-black text-white">0</p>
-                    <p class="text-[9px] text-gray-500">Ziel: 1.000 / Woche</p>
-                </div>
-                <div class="stat-card-main border-yellow-500/50">
-                    <p class="text-[10px] text-yellow-500 uppercase font-bold">Schnitt / Woche (B1)</p>
-                    <p id="avg-weekly" class="text-2xl font-black text-white">0</p>
-                    <p class="text-[9px] text-gray-500">Ziel: 1.000 / Woche</p>
-                </div>
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md p-4 border-b border-slate-800 shadow-2xl">
+        <div class="max-w-md mx-auto grid grid-cols-2 gap-3">
+            <div class="stat-main p-3 rounded-2xl text-center shadow-lg">
+                <p class="text-[10px] text-blue-400 font-bold uppercase tracking-wider">Schnitt Tag (A1)</p>
+                <p id="val-a1" class="text-3xl font-black">0</p>
+                <p class="text-[9px] text-slate-500 mt-1">pro Woche (Taggenau)</p>
             </div>
-            
-            <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="stat-card-sub">
-                    <p class="text-[9px] text-gray-400 uppercase">Woche Summe</p>
-                    <p id="sum-selected-week" class="text-md font-bold text-orange-400">0</p>
-                </div>
-                <div class="stat-card-sub">
-                    <p class="text-[9px] text-gray-400 uppercase">Monat Summe</p>
-                    <p id="sum-selected-month" class="text-md font-bold text-blue-300">0</p>
-                </div>
-                <div class="stat-card-sub">
-                    <p class="text-[9px] text-gray-400 uppercase">Jahr Gesamt</p>
-                    <p id="total-year" class="text-md font-bold text-purple-400">0</p>
-                </div>
+            <div class="stat-main p-3 rounded-2xl text-center border-yellow-500/50 shadow-lg">
+                <p class="text-[10px] text-yellow-500 font-bold uppercase tracking-wider">Schnitt Woche (B1)</p>
+                <p id="val-b1" class="text-3xl font-black">0</p>
+                <p class="text-[9px] text-slate-500 mt-1">pro Woche (Wochengenau)</p>
             </div>
         </div>
-    </div>
+        
+        <div class="max-w-md mx-auto grid grid-cols-3 gap-2 mt-3 text-center">
+            <div class="bg-slate-800/50 p-2 rounded-xl border border-slate-700">
+                <p class="text-[8px] text-slate-400 uppercase">Woche</p>
+                <p id="val-week-sum" class="text-sm font-bold text-orange-400">0</p>
+            </div>
+            <div class="bg-slate-800/50 p-2 rounded-xl border border-slate-700">
+                <p class="text-[8px] text-slate-400 uppercase">Monat</p>
+                <p id="val-month-sum" class="text-sm font-bold text-blue-400">0</p>
+            </div>
+            <div class="bg-slate-800/50 p-2 rounded-xl border border-slate-700">
+                <p class="text-[8px] text-slate-400 uppercase">Jahr Gesamt</p>
+                <p id="val-year-total" class="text-sm font-bold text-purple-400">0</p>
+            </div>
+        </div>
+    </header>
 
-    <main class="max-w-md mx-auto p-4">
-        <div class="flex items-center justify-between mb-6 bg-gray-800 rounded-xl p-1 border border-gray-700 shadow-lg">
-            <button onclick="changeDate(-1)" class="p-3 text-blue-400 text-2xl">◀</button>
-            <input type="date" id="current-date" class="bg-transparent text-center font-bold outline-none flex-grow text-lg" onchange="loadDayData()">
-            <button onclick="changeDate(1)" class="p-3 text-blue-400 text-2xl">▶</button>
+    <main class="max-w-md mx-auto p-4 space-y-6">
+        <div class="flex items-center justify-between bg-slate-800 rounded-2xl p-2 border border-slate-700 shadow-inner">
+            <button onclick="adjDate(-1)" class="w-12 h-12 text-blue-400 text-2xl font-bold">◀</button>
+            <input type="date" id="date-input" class="bg-transparent text-center font-bold text-lg outline-none" onchange="loadDay()">
+            <button onclick="adjDate(1)" class="w-12 h-12 text-blue-400 text-2xl font-bold">▶</button>
         </div>
 
-        <div class="space-y-4">
-            <div class="flex items-center justify-between bg-red-900/20 p-4 rounded-xl border border-red-800/40">
-                <span class="font-bold text-red-200 text-sm tracking-wide">KRANK / SKIP (A1 ignorieren)</span>
-                <input type="checkbox" id="is-special" class="w-7 h-7 rounded-lg accent-red-600" onchange="saveCurrentDay()">
+        <label class="flex items-center justify-between bg-red-900/20 p-4 rounded-2xl border border-red-500/30 active:bg-red-900/40 transition-colors">
+            <span class="font-bold text-red-300">KRANK / SKI (SKIP)</span>
+            <input type="checkbox" id="field-skip" class="w-8 h-8 rounded-lg accent-red-600" onchange="saveDay()">
+        </label>
+
+        <div class="grid grid-cols-2 gap-3" id="input-grid">
             </div>
 
-            <div class="grid grid-cols-2 gap-3" id="exercise-inputs">
-                </div>
-
-            <div class="grid grid-cols-2 gap-3 mt-6">
-                <div class="flex flex-col bg-gray-800 p-3 rounded-xl border border-gray-700">
-                    <label class="text-[11px] text-gray-400 mb-1">Ausdauer (h)</label>
-                    <input type="number" step="0.1" id="cardio" class="bg-transparent text-xl font-bold outline-none" placeholder="0" onchange="saveCurrentDay()">
-                </div>
-                <div class="flex flex-col bg-gray-800 p-3 rounded-xl border border-gray-700">
-                    <label class="text-[11px] text-gray-400 mb-1">Supplements</label>
-                    <input type="text" id="supps" class="bg-transparent text-xl font-bold outline-none" placeholder="-" onchange="saveCurrentDay()">
-                </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <label class="text-[10px] text-slate-400 block mb-1">Ausdauer (Ts/Bk/L)</label>
+                <input type="number" step="0.1" id="field-cardio" class="bg-transparent w-full text-xl font-bold outline-none" placeholder="0" onchange="saveDay()">
+            </div>
+            <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <label class="text-[10px] text-slate-400 block mb-1">Supplements</label>
+                <input type="text" id="field-supps" class="bg-transparent w-full text-xl font-bold outline-none" placeholder="-" onchange="saveDay()">
             </div>
         </div>
 
-        <div class="mt-10 space-y-3">
-            <button onclick="exportToExcel()" class="w-full bg-green-600 hover:bg-green-700 p-4 rounded-xl font-bold shadow-lg transition-all active:scale-95">
-                📊 Daten als Excel sichern
-            </button>
-            <label class="w-full bg-gray-700 hover:bg-gray-600 p-4 rounded-xl font-bold flex items-center justify-center cursor-pointer text-sm shadow-md">
-                📂 Bestehende Excel importieren
-                <input type="file" class="hidden" accept=".xlsx, .csv" onchange="importFromExcel(event)">
+        <div class="pt-6 space-y-3">
+            <label class="block w-full bg-blue-600 p-4 rounded-2xl text-center font-bold shadow-lg cursor-pointer active:bg-blue-700">
+                📂 EXCEL IMPORT (FIX)
+                <input type="file" id="excel-file" class="hidden" accept=".xlsx, .csv" onchange="doImport(event)">
             </label>
+            <button onclick="doExport()" class="w-full bg-slate-700 p-4 rounded-2xl text-center font-bold border border-slate-600 active:bg-slate-600">
+                📥 EXCEL EXPORT
+            </button>
         </div>
     </main>
 
     <script>
-        const EXERCISES = [
-            { id: 'pullups', label: 'Klimmzüge (x2)', w: 2 },
-            { id: 'ruecken', label: 'Rücken', w: 1 },
-            { id: 'brust', label: 'Brust', w: 1 },
-            { id: 'schultern', label: 'Schultern', w: 1 },
-            { id: 'dips', label: 'Dips (x2)', w: 2 },
-            { id: 'bauch', label: 'Bauch', w: 1 },
-            { id: 'beine', label: 'Beine', w: 1 },
-            { id: 'waden', label: 'Waden (x0.5)', w: 0.5 },
-            { id: 'bitri', label: 'Bi-Tri-zeps', w: 1 }
+        const EX = [
+            { n: 'Klimmzüge (x2)', w: 2, id: 'kz' },
+            { n: 'Rücken', w: 1, id: 'ru' },
+            { n: 'Brust', w: 1, id: 'br' },
+            { n: 'Schultern', w: 1, id: 'sc' },
+            { n: 'Dips (x2)', w: 2, id: 'di' },
+            { n: 'Bauch', w: 1, id: 'ba' },
+            { n: 'Beine', w: 1, id: 'be' },
+            { n: 'Waden (x0.5)', w: 0.5, id: 'wa' },
+            { n: 'Bi-Tri-zeps', w: 1, id: 'bt' }
         ];
 
-        let db = JSON.parse(localStorage.getItem('fitnessData2026') || '{}');
+        let db = JSON.parse(localStorage.getItem('ft_1000_data') || '{}');
 
-        // UI Generation
-        const inputGrid = document.getElementById('exercise-inputs');
-        EXERCISES.forEach(ex => {
-            inputGrid.innerHTML += `
-                <div class="flex flex-col bg-gray-800/80 p-3 rounded-xl border border-gray-700 shadow-sm">
-                    <label class="text-[10px] text-gray-400 uppercase font-semibold mb-1">${ex.label}</label>
-                    <input type="number" id="input-${ex.id}" class="bg-transparent text-xl font-bold outline-none border-b border-gray-700 focus:border-blue-500" placeholder="0" onchange="saveCurrentDay()">
+        // Init UI
+        const grid = document.getElementById('input-grid');
+        EX.forEach(e => {
+            grid.innerHTML += `
+                <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700 shadow-sm focus-within:border-blue-500">
+                    <label class="text-[10px] text-slate-400 block mb-1 uppercase font-semibold">${e.n}</label>
+                    <input type="number" id="f-${e.id}" class="bg-transparent w-full text-xl font-bold outline-none" placeholder="0" onchange="saveDay()">
                 </div>
             `;
         });
 
-        document.getElementById('current-date').valueAsDate = new Date();
+        document.getElementById('date-input').valueAsDate = new Date();
 
-        function loadDayData() {
-            const date = document.getElementById('current-date').value;
+        function adjDate(n) {
+            const d = new Date(document.getElementById('date-input').value);
+            d.setDate(d.getDate() + n);
+            document.getElementById('date-input').valueAsDate = d;
+            loadDay();
+        }
+
+        function loadDay() {
+            const date = document.getElementById('date-input').value;
             const data = db[date] || {};
-            EXERCISES.forEach(ex => document.getElementById('input-' + ex.id).value = data[ex.id] || '');
-            document.getElementById('cardio').value = data.cardio || '';
-            document.getElementById('supps').value = data.supps || '';
-            document.getElementById('is-special').checked = !!data.isSpecial;
-            updateStats();
+            EX.forEach(e => document.getElementById('f-'+e.id).value = data[e.id] || '');
+            document.getElementById('field-cardio').value = data.cardio || '';
+            document.getElementById('field-supps').value = data.supps || '';
+            document.getElementById('field-skip').checked = !!data.skip;
+            renderStats();
         }
 
-        function saveCurrentDay() {
-            const date = document.getElementById('current-date').value;
+        function saveDay() {
+            const date = document.getElementById('date-input').value;
             if(!db[date]) db[date] = {};
-            EXERCISES.forEach(ex => db[date][ex.id] = parseFloat(document.getElementById('input-' + ex.id).value) || 0);
-            db[date].cardio = parseFloat(document.getElementById('cardio').value) || 0;
-            db[date].supps = document.getElementById('supps').value;
-            db[date].isSpecial = document.getElementById('is-special').checked;
-            localStorage.setItem('fitnessData2026', JSON.stringify(db));
-            updateStats();
+            EX.forEach(e => db[date][e.id] = parseFloat(document.getElementById('f-'+e.id).value) || 0);
+            db[date].cardio = parseFloat(document.getElementById('field-cardio').value) || 0;
+            db[date].supps = document.getElementById('field-supps').value;
+            db[date].skip = document.getElementById('field-skip').checked;
+            localStorage.setItem('ft_1000_data', JSON.stringify(db));
+            renderStats();
         }
 
-        function getWeekNumber(d) {
-            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
-            var yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
-            return Math.ceil(( ( (d - yearStart) / 86400000) + 1)/7);
+        function getWeek(d) {
+            const date = new Date(d.getTime());
+            date.setHours(0, 0, 0, 0);
+            date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
+            const week1 = new Date(date.getFullYear(), 0, 4);
+            return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
         }
 
-        function updateStats() {
-            const selectedDate = new Date(document.getElementById('current-date').value);
+        function renderStats() {
+            const selDate = new Date(document.getElementById('date-input').value);
             const today = new Date();
             const year = today.getFullYear();
-            const startOfYear = new Date(year, 0, 1);
+            const startYear = new Date(year, 0, 1);
             
-            let totalYearWeighted = 0;
-            let sumSelectedMonth = 0;
-            let sumSelectedWeek = 0;
-            let specialDaysCount = 0;
+            let totalYear = 0, sumSelMonth = 0, sumSelWeek = 0, skipCount = 0;
+            const targetMonth = selDate.getMonth();
+            const targetWeek = getWeek(selDate);
 
-            const targetMonth = selectedDate.getMonth();
-            const targetWeek = getWeekNumber(selectedDate);
-            const currentWeekRealTime = getWeekNumber(today);
+            Object.keys(db).forEach(k => {
+                const d = new Date(k);
+                if(d.getFullYear() !== year) return;
+                const entry = db[k];
+                let dayWeight = 0;
+                EX.forEach(e => dayWeight += (entry[e.id] || 0) * e.w);
 
-            Object.keys(db).forEach(dateStr => {
-                const d = new Date(dateStr);
-                const day = db[dateStr];
-                let daySum = 0;
-                EXERCISES.forEach(ex => daySum += (day[ex.id] || 0) * ex.w);
+                if(entry.skip) skipCount++;
+                else totalYear += dayWeight;
 
-                if(d.getFullYear() === year) {
-                    if(day.isSpecial) {
-                        specialDaysCount++;
-                    } else {
-                        totalYearWeighted += daySum;
-                    }
-                    if(d.getMonth() === targetMonth) sumSelectedMonth += daySum;
-                    if(getWeekNumber(d) === targetWeek) sumSelectedWeek += daySum;
-                }
+                if(d.getMonth() === targetMonth) sumSelMonth += dayWeight;
+                if(getWeek(d) === targetWeek) sumSelWeek += dayWeight;
             });
 
-            // A1 & B1 (Beziehen sich immer auf den Fortschritt im aktuellen Jahr bis heute)
-            const diffTime = Math.max(0, today - startOfYear);
-            const daysPassed = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) || 1;
-            const activeDays = Math.max(1, daysPassed - specialDaysCount);
+            const diffDays = Math.ceil((today - startYear) / 86400000) || 1;
+            const actDays = Math.max(1, diffDays - skipCount);
             
-            const avgA1 = (totalYearWeighted / activeDays) * 7;
-            const avgB1 = totalYearWeighted / Math.max(1, currentWeekRealTime);
-
-            document.getElementById('avg-daily-week').innerText = Math.round(avgA1).toLocaleString('de-DE');
-            document.getElementById('avg-weekly').innerText = Math.round(avgB1).toLocaleString('de-DE');
+            // A1 & B1
+            document.getElementById('val-a1').innerText = Math.round((totalYear / actDays) * 7).toLocaleString('de-DE');
+            document.getElementById('val-b1').innerText = Math.round(totalYear / Math.max(1, getWeek(today))).toLocaleString('de-DE');
             
-            document.getElementById('sum-selected-month').innerText = Math.round(sumSelectedMonth).toLocaleString('de-DE');
-            document.getElementById('sum-selected-week').innerText = Math.round(sumSelectedWeek).toLocaleString('de-DE');
-            document.getElementById('total-year').innerText = Math.round(totalYearWeighted).toLocaleString('de-DE');
+            // Kontext-Stats
+            document.getElementById('val-month-sum').innerText = Math.round(sumSelMonth).toLocaleString('de-DE');
+            document.getElementById('val-week-sum').innerText = Math.round(sumSelWeek).toLocaleString('de-DE');
+            document.getElementById('val-year-total').innerText = Math.round(totalYear).toLocaleString('de-DE');
         }
 
-        function changeDate(offset) {
-            const d = new Date(document.getElementById('current-date').value);
-            d.setDate(d.getDate() + offset);
-            document.getElementById('current-date').valueAsDate = d;
-            loadDayData();
-        }
-
-        function importFromExcel(event) {
-            const file = event.target.files[0];
+        // FIX: Import über Spalten-Index statt Namen
+        function doImport(event) {
             const reader = new FileReader();
             reader.onload = (e) => {
-                const workbook = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
-                const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                const wb = XLSX.read(new Uint8Array(e.target.result), {type: 'array', cellDates: true});
+                const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.Sheets[wb.SheetNames[0]]], {header: 1});
                 
-                json.forEach(row => {
-                    let dStr = row["Datum"];
-                    if(typeof dStr === 'number') dStr = new Date((dStr - 25569) * 86400 * 1000).toISOString().split('T')[0];
-                    if(dStr) {
-                        db[dStr] = {
-                            pullups: row["Klimmzüge"] || 0,
-                            ruecken: row["Rücken"] || 0,
-                            brust: row["Brust"] || 0,
-                            schultern: row["Schultern"] || 0,
-                            dips: row["Dips"] || 0,
-                            bauch: row["Bauch"] || 0,
-                            beine: row["Beine"] || 0,
-                            waden: row["Waden"] || 0,
-                            bitri: row["Bi-, Trizeps"] || row["Bi-Tri"] || 0,
-                            cardio: row["Ts/Bk/L"] || 0,
-                            supps: row["supplements"] || "",
-                            isSpecial: row["Skip"] === "JA" || row[1] === 1 // Erkennt "1" in Spalte B als Krank/Skip
-                        };
-                    }
-                });
-                localStorage.setItem('fitnessData2026', JSON.stringify(db));
-                alert("Import fertig!");
-                loadDayData();
+                // Wir überspringen die erste Zeile (Header)
+                for(let i = 1; i < data.length; i++) {
+                    const row = data[i];
+                    let d = row[0]; // Spalte A: Datum
+                    if(!d) continue;
+                    
+                    if(!(d instanceof Date)) d = new Date(d);
+                    const isoDate = d.toISOString().split('T')[0];
+
+                    db[isoDate] = {
+                        skip: !!row[1], // Spalte B: Krank/Skip
+                        kz: parseFloat(row[2]) || 0, // C
+                        ru: parseFloat(row[3]) || 0, // D
+                        br: parseFloat(row[4]) || 0, // E
+                        sc: parseFloat(row[5]) || 0, // F
+                        di: parseFloat(row[6]) || 0, // G
+                        ba: parseFloat(row[7]) || 0, // H
+                        be: parseFloat(row[8]) || 0, // I
+                        wa: parseFloat(row[9]) || 0, // J
+                        bt: parseFloat(row[10]) || 0, // K
+                        cardio: parseFloat(row[13]) || 0, // N (Ts/Bk/L)
+                        supps: row[14] || "" // O
+                    };
+                }
+                localStorage.setItem('ft_1000_data', JSON.stringify(db));
+                alert("Import erfolgreich!");
+                loadDay();
             };
-            reader.readAsArrayBuffer(file);
+            reader.readAsArrayBuffer(event.target.files[0]);
         }
 
-        function exportToExcel() {
-            const rows = Object.keys(db).sort().map(date => {
-                const d = db[date];
-                return {
-                    "Datum": date, "Skip": d.isSpecial ? "JA" : "",
-                    "Klimmzüge": d.pullups, "Rücken": d.ruecken, "Brust": d.brust,
-                    "Schultern": d.schultern, "Dips": d.dips, "Bauch": d.bauch,
-                    "Beine": d.beine, "Waden": d.waden, "Bi-, Trizeps": d.bitri,
-                    "Ts/Bk/L": d.cardio, "supplements": d.supps
-                };
+        function doExport() {
+            const rows = [["Datum","Skip","Klimmzüge","Rücken","Brust","Schultern","Dips","Bauch","Beine","Waden","Bi-Tri","","","Ts/Bk/L","Supplements"]];
+            Object.keys(db).sort().forEach(k => {
+                const e = db[k];
+                rows.push([k, e.skip?"1":"", e.kz, e.ru, e.br, e.sc, e.di, e.ba, e.be, e.wa, e.bt, "","", e.cardio, e.supps]);
             });
-            const ws = XLSX.utils.json_to_sheet(rows);
+            const ws = XLSX.utils.aoa_to_sheet(rows);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Tracking");
-            XLSX.writeFile(wb, "Mein_Training_2026.xlsx");
+            XLSX.utils.book_append_sheet(wb, ws, "Daten");
+            XLSX.writeFile(wb, "Fitness_Backup.xlsx");
         }
 
-        loadDayData();
+        loadDay();
     </script>
 </body>
 </html>
