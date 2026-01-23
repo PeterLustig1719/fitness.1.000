@@ -1,163 +1,181 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fitness Tracker Pro</title>
+    <title>Fitness Tracker 2026</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
-        input[type="number"] { -moz-appearance: textfield; }
+        input[type="number"] { -moz-appearance: textfield; font-size: 16px !important; }
         input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .stat-card { background: #1f2937; border: 1px solid #374151; padding: 10px; rounded-xl; }
     </style>
 </head>
-<body class="bg-gray-900 text-white min-h-screen">
+<body class="bg-gray-900 text-white min-h-screen pb-20">
 
-    <div class="sticky top-0 bg-gray-900/90 backdrop-blur-md border-b border-gray-800 p-4 z-10">
+    <div class="sticky top-0 bg-gray-900/95 backdrop-blur-md border-b border-gray-800 p-4 z-20">
         <div class="max-w-md mx-auto">
-            <h1 class="text-xl font-bold mb-4 text-blue-400">Fitness Tracker 2026</h1>
-            <div class="grid grid-cols-2 gap-4">
-                <div class="bg-gray-800 p-3 rounded-xl border border-gray-700">
-                    <p class="text-xs text-gray-400 uppercase">Schnitt / Woche</p>
-                    <p id="avg-week" class="text-2xl font-bold text-green-400">0</p>
-                    <p class="text-[10px] text-gray-500">Ziel: 1.000</p>
+            <h1 class="text-lg font-bold mb-3 text-blue-400 text-center">Fitness Tracker 2026</h1>
+            
+            <div class="grid grid-cols-2 gap-2 text-center mb-2">
+                <div class="stat-card">
+                    <p class="text-[10px] text-gray-400 uppercase">Schnitt (Tage - A1)</p>
+                    <p id="avg-daily-week" class="text-xl font-bold text-green-400">0</p>
                 </div>
-                <div class="bg-gray-800 p-3 rounded-xl border border-gray-700">
-                    <p class="text-xs text-gray-400 uppercase">Gesamt (Gewichtet)</p>
-                    <p id="total-weighted" class="text-2xl font-bold text-blue-400">0</p>
+                <div class="stat-card">
+                    <p class="text-[10px] text-gray-400 uppercase">Schnitt (Wochen - B1)</p>
+                    <p id="avg-weekly" class="text-xl font-bold text-yellow-400">0</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="stat-card">
+                    <p class="text-[10px] text-gray-400 uppercase">Aktueller Monat</p>
+                    <p id="total-month" class="text-lg font-semibold text-blue-300">0</p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-[10px] text-gray-400 uppercase">Gesamtjahr (Gewichtet)</p>
+                    <p id="total-year" class="text-lg font-semibold text-purple-400">0</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <main class="max-w-md mx-auto p-4 mb-24">
-        <div class="flex items-center justify-between mb-6 bg-gray-800 p-2 rounded-lg">
-            <button onclick="changeDate(-1)" class="p-2 text-blue-400">◀</button>
-            <input type="date" id="current-date" class="bg-transparent text-center font-bold outline-none" onchange="loadDayData()">
-            <button onclick="changeDate(1)" class="p-2 text-blue-400">▶</button>
+    <main class="max-w-md mx-auto p-4">
+        <div class="flex items-center justify-between mb-6 bg-gray-800 rounded-lg p-1">
+            <button onclick="changeDate(-1)" class="p-3 text-blue-400 text-xl">◀</button>
+            <input type="date" id="current-date" class="bg-transparent text-center font-bold outline-none flex-grow" onchange="loadDayData()">
+            <button onclick="changeDate(1)" class="p-3 text-blue-400 text-xl">▶</button>
         </div>
 
         <div class="space-y-4">
-            <div class="flex items-center justify-between bg-red-900/20 p-3 rounded-xl border border-red-800/30">
-                <span>Krank / Sondertag (Skip)</span>
-                <input type="checkbox" id="is-special" class="w-6 h-6 rounded" onchange="saveCurrentDay()">
+            <div class="flex items-center justify-between bg-red-900/20 p-4 rounded-xl border border-red-800/30">
+                <span class="font-medium text-red-200 text-sm">Krank / Sondertag (Skip)</span>
+                <input type="checkbox" id="is-special" class="w-6 h-6 rounded accent-red-500" onchange="saveCurrentDay()">
             </div>
 
-            <div class="grid grid-cols-2 gap-3" id="input-fields">
+            <div class="grid grid-cols-2 gap-3" id="exercise-inputs">
                 </div>
 
-            <hr class="border-gray-800 my-4">
-
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 gap-3 mt-6">
                 <div class="flex flex-col">
                     <label class="text-xs text-gray-400 mb-1">Ausdauer (h)</label>
-                    <input type="number" step="0.5" id="cardio" class="bg-gray-800 p-3 rounded-lg border border-gray-700 outline-none focus:border-blue-500" placeholder="0" onchange="saveCurrentDay()">
+                    <input type="number" step="0.1" id="cardio" class="bg-gray-800 p-4 rounded-xl border border-gray-700 outline-none focus:border-blue-500" placeholder="0" onchange="saveCurrentDay()">
                 </div>
                 <div class="flex flex-col">
                     <label class="text-xs text-gray-400 mb-1">Supplements</label>
-                    <input type="text" id="supps" class="bg-gray-800 p-3 rounded-lg border border-gray-700 outline-none focus:border-blue-500" placeholder="kd..." onchange="saveCurrentDay()">
+                    <input type="text" id="supps" class="bg-gray-800 p-4 rounded-xl border border-gray-700 outline-none focus:border-blue-500" placeholder="z.B. kd" onchange="saveCurrentDay()">
                 </div>
             </div>
         </div>
 
-        <button onclick="exportToExcel()" class="w-full mt-10 bg-gray-700 hover:bg-gray-600 p-4 rounded-xl font-bold flex items-center justify-center gap-2">
-            📊 Excel (.xlsx) Exportieren
-        </button>
+        <div class="mt-10 space-y-3">
+            <button onclick="exportToExcel()" class="w-full bg-green-600 hover:bg-green-700 p-4 rounded-xl font-bold flex items-center justify-center gap-2">
+                📥 Excel Export (.xlsx)
+            </button>
+            <div class="relative">
+                <input type="file" id="import-excel" class="hidden" accept=".xlsx, .csv" onchange="importFromExcel(event)">
+                <label for="import-excel" class="w-full bg-gray-700 hover:bg-gray-600 p-4 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer text-sm">
+                    📂 Alte Excel Daten importieren
+                </label>
+            </div>
+        </div>
     </main>
 
     <script>
-        // Configuration matching Excel weights
         const EXERCISES = [
             { id: 'pullups', label: 'Klimmzüge (x2)', w: 2 },
-            { id: 'dips', label: 'Dips (x2)', w: 2 },
-            { id: 'waden', label: 'Waden (x0.5)', w: 0.5 },
-            { id: 'brust', label: 'Brust', w: 1 },
             { id: 'ruecken', label: 'Rücken', w: 1 },
+            { id: 'brust', label: 'Brust', w: 1 },
             { id: 'schultern', label: 'Schultern', w: 1 },
+            { id: 'dips', label: 'Dips (x2)', w: 2 },
             { id: 'bauch', label: 'Bauch', w: 1 },
             { id: 'beine', label: 'Beine', w: 1 },
+            { id: 'waden', label: 'Waden (x0.5)', w: 0.5 },
             { id: 'bitri', label: 'Bi/Tri', w: 1 }
         ];
 
-        let db = JSON.parse(localStorage.getItem('fitnessData') || '{}');
+        let db = JSON.parse(localStorage.getItem('fitnessData2026') || '{}');
 
-        // Init UI
-        const inputGrid = document.getElementById('input-fields');
+        // UI Aufbau
+        const inputGrid = document.getElementById('exercise-inputs');
         EXERCISES.forEach(ex => {
             inputGrid.innerHTML += `
-                <div class="flex flex-col">
-                    <label class="text-xs text-gray-400 mb-1">${ex.label}</label>
-                    <input type="number" id="input-${ex.id}" class="bg-gray-800 p-3 rounded-lg border border-gray-700 outline-none focus:border-blue-500" placeholder="0" onchange="saveCurrentDay()">
+                <div class="flex flex-col bg-gray-800/50 p-2 rounded-xl border border-gray-800">
+                    <label class="text-[11px] text-gray-400 mb-1 ml-1">${ex.label}</label>
+                    <input type="number" id="input-${ex.id}" class="bg-gray-800 p-3 rounded-lg border border-gray-700 outline-none focus:border-blue-500 text-lg font-semibold" placeholder="0" onchange="saveCurrentDay()">
                 </div>
             `;
         });
 
-        // Set today
         document.getElementById('current-date').valueAsDate = new Date();
 
         function loadDayData() {
             const date = document.getElementById('current-date').value;
             const data = db[date] || {};
-            
-            EXERCISES.forEach(ex => {
-                document.getElementById('input-' + ex.id).value = data[ex.id] || '';
-            });
+            EXERCISES.forEach(ex => document.getElementById('input-' + ex.id).value = data[ex.id] || '');
             document.getElementById('cardio').value = data.cardio || '';
             document.getElementById('supps').value = data.supps || '';
             document.getElementById('is-special').checked = !!data.isSpecial;
-            
             updateStats();
         }
 
         function saveCurrentDay() {
             const date = document.getElementById('current-date').value;
             if(!db[date]) db[date] = {};
-
-            EXERCISES.forEach(ex => {
-                db[date][ex.id] = parseFloat(document.getElementById('input-' + ex.id).value) || 0;
-            });
+            EXERCISES.forEach(ex => db[date][ex.id] = parseFloat(document.getElementById('input-' + ex.id).value) || 0);
             db[date].cardio = parseFloat(document.getElementById('cardio').value) || 0;
             db[date].supps = document.getElementById('supps').value;
             db[date].isSpecial = document.getElementById('is-special').checked;
-
-            localStorage.setItem('fitnessData', JSON.stringify(db));
+            localStorage.setItem('fitnessData2026', JSON.stringify(db));
             updateStats();
         }
 
         function updateStats() {
-            let totalWeighted = 0;
-            let specialDaysCount = 0;
-            let daysElapsed = 0;
-
-            // Sort dates to handle year-to-date logic
-            const dates = Object.keys(db).sort();
-            if (dates.length === 0) return;
-
-            const firstDate = new Date(dates[0]);
             const today = new Date();
-            const timeDiff = today - firstDate;
-            const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) || 1;
+            const year = today.getFullYear();
+            const startOfYear = new Date(year, 0, 1);
+            
+            let totalWeighted = 0;
+            let monthWeighted = 0;
+            let specialDaysCount = 0;
+            
+            const currentMonth = today.getMonth();
 
-            Object.keys(db).forEach(d => {
-                const day = db[d];
-                if (day.isSpecial) {
+            // Berechnungsgrundlage
+            Object.keys(db).forEach(dateStr => {
+                const d = new Date(dateStr);
+                if(d.getFullYear() !== year) return;
+
+                const day = db[dateStr];
+                let daySum = 0;
+                EXERCISES.forEach(ex => daySum += (day[ex.id] || 0) * ex.w);
+
+                if(day.isSpecial) {
                     specialDaysCount++;
                 } else {
-                    EXERCISES.forEach(ex => {
-                        totalWeighted += (day[ex.id] || 0) * ex.w;
-                    });
+                    totalWeighted += daySum;
+                    if(d.getMonth() === currentMonth) monthWeighted += daySum;
                 }
             });
 
-            // Logic: Total Weighted / (Elapsed Days - Special Days) * 7 (for weekly average)
-            const activeDays = daysDiff - specialDaysCount;
-            const avgPerDay = activeDays > 0 ? totalWeighted / activeDays : 0;
-            const avgPerWeek = avgPerDay * 7;
+            // A1 Logik: Tagesgenauer Schnitt
+            const diffTime = Math.abs(today - startOfYear);
+            const daysPassed = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            const activeDays = Math.max(1, daysPassed - specialDaysCount);
+            const avgA1 = (totalWeighted / activeDays) * 7;
 
-            document.getElementById('total-weighted').innerText = totalWeighted.toLocaleString('de-DE', {maximumFractionDigits: 1});
-            document.getElementById('avg-week').innerText = avgPerWeek.toLocaleString('de-DE', {maximumFractionDigits: 1});
+            // B1 Logik: Wochengenauer Schnitt
+            const oneJan = new Date(today.getFullYear(),0,1);
+            const numberOfWeeks = Math.ceil((((today - oneJan) / 86400000) + oneJan.getDay() + 1) / 7);
+            const avgB1 = totalWeighted / numberOfWeeks;
+
+            document.getElementById('avg-daily-week').innerText = avgA1.toLocaleString('de-DE', {maximumFractionDigits: 1});
+            document.getElementById('avg-weekly').innerText = avgB1.toLocaleString('de-DE', {maximumFractionDigits: 1});
+            document.getElementById('total-month').innerText = monthWeighted.toLocaleString('de-DE', {maximumFractionDigits: 0});
+            document.getElementById('total-year').innerText = totalWeighted.toLocaleString('de-DE', {maximumFractionDigits: 0});
         }
 
         function changeDate(offset) {
@@ -168,17 +186,59 @@
         }
 
         function exportToExcel() {
-            const rows = Object.keys(db).map(date => {
-                const day = db[date];
-                let weighted = 0;
-                EXERCISES.forEach(ex => weighted += (day[ex.id] || 0) * ex.w);
-                return { Datum: date, ...day, SummeGewichtet: weighted };
+            const rows = Object.keys(db).sort().map(date => {
+                const d = db[date];
+                let sum = 0;
+                EXERCISES.forEach(ex => sum += (d[ex.id] || 0) * ex.w);
+                return {
+                    "Datum": date,
+                    "Skip": d.isSpecial ? "JA" : "",
+                    "Klimmzüge": d.pullups, "Rücken": d.ruecken, "Brust": d.brust,
+                    "Schultern": d.schultern, "Dips": d.dips, "Bauch": d.bauch,
+                    "Beine": d.beine, "Waden": d.waden, "Bi-Tri": d.bitri,
+                    "Summe Gewichtet": sum, "Ausdauer (h)": d.cardio, "Supplements": d.supps
+                };
             });
-            
-            const worksheet = XLSX.utils.json_to_sheet(rows);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, "FitnessData");
-            XLSX.writeFile(workbook, `Fitness_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Tracking");
+            XLSX.writeFile(wb, "Fitness_2026_Export.xlsx");
+        }
+
+        function importFromExcel(event) {
+            const file = event.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(sheet);
+                
+                json.forEach(row => {
+                    // Mapping der Excel Spalten auf unsere Keys
+                    const date = row["Datum"];
+                    if(date) {
+                        db[date] = {
+                            pullups: row["Klimmzüge"] || 0,
+                            ruecken: row["Rücken"] || 0,
+                            brust: row["Brust"] || 0,
+                            schultern: row["Schultern"] || 0,
+                            dips: row["Dips"] || 0,
+                            bauch: row["Bauch"] || 0,
+                            beine: row["Beine"] || 0,
+                            waden: row["Waden"] || 0,
+                            bitri: row["Bi-Tri"] || 0,
+                            cardio: row["Ausdauer (h)"] || row["Ts/Bk/L"] || 0,
+                            supps: row["Supplements"] || row["supplements"] || "",
+                            isSpecial: row["Skip"] === "JA" || !!row["Krank"]
+                        };
+                    }
+                });
+                localStorage.setItem('fitnessData2026', JSON.stringify(db));
+                alert("Import erfolgreich!");
+                loadDayData();
+            };
+            reader.readAsArrayBuffer(file);
         }
 
         loadDayData();
