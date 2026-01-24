@@ -243,45 +243,37 @@
             XLSX.writeFile(wb, `Fitness_Backup_${new Date().getFullYear()}.xlsx`);
         }
 
-        function importExcel(e) {
+                 function importExcel(e) {
+            const file = e.target.files[0];
             const reader = new FileReader();
             reader.onload = (event) => {
                 try {
                     const data = new Uint8Array(event.target.result);
                     const workbook = XLSX.read(data, {type: 'array', cellDates: true});
                     const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                    
-                    // Wir lesen die Daten als Array (Zeile für Zeile), um flexibler mit den Spalten zu sein
                     const rows = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
 
                     rows.forEach((row, index) => {
-                        // Überspringe die Header-Zeile (meist Zeile 0)
-                        if (index === 0) return;
+                        // Überspringe Header (Zeile 0) und leere Zeilen
+                        if (index === 0 || !row[0]) return;
 
-                        let rawDate = row[0]; // Spalte A: Datum
                         let dateStr = "";
+                        let rawDate = row[0];
 
-                        // Datum-Erkennung (Excel-Date, Punkt-Format oder String)
+                        // Datums-Erkennung (Excel-Datum oder Text "YYYY-MM-DD")
                         if (rawDate instanceof Date) {
-                            dateStr = rawDate.toISOString().split('T')[0];
+                            // Korrektur für Zeitzonen-Verschiebungen beim Excel-Import
+                            const offset = rawDate.getTimezoneOffset();
+                            const correctedDate = new Date(rawDate.getTime() - (offset * 60 * 1000));
+                            dateStr = correctedDate.toISOString().split('T')[0];
                         } else if (typeof rawDate === 'string') {
-                            if (rawDate.includes('.')) {
-                                const p = rawDate.split('.');
-                                dateStr = `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
-                            } else {
-                                dateStr = rawDate.trim();
-                            }
+                            dateStr = rawDate.trim().split(' ')[0]; // Nimmt nur den Datums-Teil
                         }
 
-                        // Nur verarbeiten, wenn es ein gültiges Datum im Jahr 202* ist
                         if (dateStr && dateStr.startsWith('202')) {
+                            // WICHTIG: Die Keys müssen exakt zu deinen EXERCISES IDs passen!
                             db[dateStr] = {
-                                // Spalte B: Skip (Zahl 1 oder "JA")
-                                isSpecial: row[1] == 1 || row[1] === "JA" || row[1] === true,
-                                
-                                // Mapping der Übungen basierend auf deiner Spaltenreihenfolge im File:
-                                // Index 2 = Klimmzüge, 3 = Rücken, 4 = Brust, 5 = Schultern, 
-                                // 6 = Dips, 7 = Bauch, 8 = Beine, 9 = Waden, 10 = Bi/Tri
+                                isSpecial: (row[1] == 1 || row[1] === "JA" || row[1] === true),
                                 pullups: parseFloat(row[2]) || 0,
                                 ruecken: parseFloat(row[3]) || 0,
                                 brust: parseFloat(row[4]) || 0,
@@ -291,27 +283,25 @@
                                 beine: parseFloat(row[8]) || 0,
                                 waden: parseFloat(row[9]) || 0,
                                 bitri: parseFloat(row[10]) || 0,
-                                
-                                // Spalte N (Index 13): Ts/Bk/L (Ausdauer)
                                 cardio: parseFloat(row[13]) || 0,
-                                // Spalte O (Index 14): Supplements
-                                supps: row[14] ? row[14].toString() : ""
+                                supps: row[14] ? String(row[14]) : ""
                             };
                         }
                     });
 
+                    // Speichere unter dem Namen, den die App zum Laden nutzt!
                     localStorage.setItem('fitnessData', JSON.stringify(db));
-                    loadDayData(); // UI aktualisieren
-                    alert("Import erfolgreich! Die Daten für 2026 wurden übernommen.");
+                    
+                    // UI sofort aktualisieren
+                    loadDayData(); 
+                    alert("Import erfolgreich abgeschlossen!");
                 } catch (err) {
-                    console.error(err);
-                    alert("Fehler beim Lesen der Datei. Bitte stelle sicher, dass es eine echte .xlsx oder .csv ist.");
+                    console.error("Detaillierter Fehler:", err);
+                    alert("Fehler beim Import: " + err.message);
                 }
             };
-            reader.readAsArrayBuffer(e.target.files[0]);
+            reader.readAsArrayBuffer(file);
         }
-
-             
 
         init();
     </script>
