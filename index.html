@@ -243,68 +243,7 @@
             XLSX.writeFile(wb, `Fitness_Backup_${new Date().getFullYear()}.xlsx`);
         }
 
-                 function importExcel(e) {
-    const reader = new FileReader();
-    reader.onload = (event) => {
-        try {
-            const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, {type: 'array', cellDates: true});
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            
-            // Wir lesen die Rohdaten als Array-Gitter
-            const rows = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
-
-            rows.forEach((row, index) => {
-                // Überspringe Header-Zeile
-                if (index === 0 || !row[0]) return;
-
-                let dateStr = "";
-                let rawDate = row[0];
-
-                // Datum-Formatierung zu YYYY-MM-DD
-                if (rawDate instanceof Date) {
-                    dateStr = rawDate.toISOString().split('T')[0];
-                } else if (typeof rawDate === 'string') {
-                    dateStr = rawDate.split(' ')[0]; // Falls Uhrzeit dabei ist
-                    if (dateStr.includes('.')) { // Deutsches Format DD.MM.YYYY
-                        const p = dateStr.split('.');
-                        dateStr = `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
-                    }
-                }
-
-                if (dateStr && dateStr.startsWith('202')) {
-                    // Mapping basierend auf deiner Spaltenreihenfolge
-                    db[dateStr] = {
-                        skip: (row[1] == 1 || row[1] === "JA"),
-                        kz: parseFloat(row[2]) || 0, // Klimmzüge
-                        ru: parseFloat(row[3]) || 0, // Rücken
-                        br: parseFloat(row[4]) || 0, // Brust
-                        sc: parseFloat(row[5]) || 0, // Schultern
-                        di: parseFloat(row[6]) || 0, // Dips
-                        ba: parseFloat(row[7]) || 0, // Bauch
-                        be: parseFloat(row[8]) || 0, // Beine
-                        wa: parseFloat(row[9]) || 0, // Waden
-                        bt: parseFloat(row[10]) || 0, // Bi/Tri
-                        cardio: parseFloat(row[13]) || 0, // Spalte N
-                        supps: row[14] ? row[14].toString() : "" // Spalte O
-                    };
-                }
-            });
-
-            // Speichern unter dem korrekten Key der Neustart-Version
-            localStorage.setItem('fitness_db_2026', JSON.stringify(db));
-            
-            // Die Funktion in deiner App heißt "loadData"
-            loadData(); 
-            
-            alert("Import erfolgreich! Die Werte wurden in die Felder übertragen.");
-        } catch (err) {
-            console.error(err);
-            alert("Fehler beim Import: " + err.message);
-        }
-    };
-    reader.readAsArrayBuffer(e.target.files[0]);
-}
+                    
               
 
         init();
