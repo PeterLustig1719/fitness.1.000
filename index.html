@@ -71,8 +71,7 @@
             <input type="checkbox" id="inp-skip" class="w-8 h-8 rounded-lg accent-red-600" onchange="saveData()">
         </label>
 
-        <div id="exercise-grid" class="grid grid-cols-2 gap-3">
-            </div>
+        <div id="exercise-grid" class="grid grid-cols-2 gap-3"></div>
 
         <div class="grid grid-cols-2 gap-3">
             <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
@@ -87,13 +86,12 @@
 
         <div class="pt-6">
             <button onclick="exportExcel()" class="w-full bg-slate-700 hover:bg-slate-600 p-4 rounded-2xl font-bold text-white shadow-lg transition-colors flex items-center justify-center gap-2">
-                📥 EXCEL EXPORT (BACKUP)
+                📥 EXCEL EXPORT (GANZES JAHR)
             </button>
         </div>
     </main>
 
     <script>
-        // Konfiguration der Übungen mit Gewichtung
         const EXERCISES = [
             { id: 'kz', n: 'Klimmzüge (x2)', w: 2 },
             { id: 'ru', n: 'Rücken', w: 1 },
@@ -109,7 +107,6 @@
         let db = JSON.parse(localStorage.getItem('fitness_db_2026') || '{}');
 
         function init() {
-            // Gitter generieren
             const grid = document.getElementById('exercise-grid');
             grid.innerHTML = EXERCISES.map(ex => `
                 <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700 shadow-sm">
@@ -118,18 +115,15 @@
                 </div>
             `).join('');
 
-            // Jahr-Auswahl befüllen
             const sel = document.getElementById('year-select');
             for(let y=2026; y<=2035; y++) {
                 sel.options[sel.options.length] = new Option("JAHR " + y, y);
             }
 
-            // Startdatum festlegen
             const now = new Date();
             const start = new Date('2026-01-01');
             const dateField = document.getElementById('main-date');
             dateField.valueAsDate = now < start ? start : now;
-            
             document.getElementById('year-select').value = dateField.value.split('-')[0];
 
             loadData();
@@ -164,13 +158,10 @@
         function loadData() {
             const dateStr = document.getElementById('main-date').value;
             const data = db[dateStr] || {};
-            
-            // Felder füllen
             EXERCISES.forEach(ex => document.getElementById('inp-'+ex.id).value = data[ex.id] || '');
             document.getElementById('inp-cardio').value = data.cardio || '';
             document.getElementById('inp-supps').value = data.supps || '';
             document.getElementById('inp-skip').checked = !!data.skip;
-            
             calculateStats();
         }
 
@@ -208,38 +199,23 @@
             Object.keys(db).forEach(dKey => {
                 const d = new Date(dKey);
                 if(d.getFullYear() !== currentYear) return;
-
                 const entry = db[dKey];
                 let points = 0;
                 EXERCISES.forEach(ex => points += (entry[ex.id] || 0) * ex.w);
-
-                if(entry.skip) {
-                    skipDays++;
-                } else {
-                    yearTotal += points;
-                }
-
+                if(entry.skip) skipDays++; else yearTotal += points;
                 if(d.getMonth() === currentMonth) monthTotal += points;
                 if(getISOWeek(d) === currentWeek) weekTotal += points;
             });
 
-            // Teiler für Schnitte berechnen
-            let daysElapsed, weeksElapsed;
-            if(currentYear < today.getFullYear()) {
-                daysElapsed = 365; 
-                weeksElapsed = 52.14;
-            } else if (currentYear > today.getFullYear()) {
-                daysElapsed = 0; 
-                weeksElapsed = 0;
-            } else {
-                const start = new Date(currentYear, 0, 1);
-                daysElapsed = Math.ceil((today - start) / 86400000) || 1;
-                weeksElapsed = Math.max(1, getISOWeek(today));
-            }
+            let weeksElapsed;
+            if(currentYear < today.getFullYear()) { weeksElapsed = 52.14; }
+            else if (currentYear > today.getFullYear()) { weeksElapsed = 0; }
+            else { weeksElapsed = Math.max(1, getISOWeek(today)); }
 
-            const activeDays = Math.max(1, daysElapsed - skipDays);
+            const daysSinceStart = Math.ceil((today - new Date(currentYear,0,1)) / 86400000) || 1;
+            const daysTeiler = currentYear < today.getFullYear() ? 365 : daysSinceStart;
+            const activeDays = Math.max(1, daysTeiler - skipDays);
             
-            // Anzeige im UI
             document.getElementById('val-a1').innerText = weeksElapsed === 0 ? "0" : Math.round((yearTotal / activeDays) * 7).toLocaleString('de-DE');
             document.getElementById('val-b1').innerText = weeksElapsed === 0 ? "0" : Math.round(yearTotal / weeksElapsed).toLocaleString('de-DE');
             document.getElementById('stat-week').innerText = Math.round(weekTotal).toLocaleString('de-DE');
@@ -248,27 +224,33 @@
         }
 
         function exportExcel() {
+            const year = document.getElementById('year-select').value;
             const rows = [["Datum", "Skip/Krank", ...EXERCISES.map(e => e.n), "Ausdauer", "Supplements"]];
             
-            Object.keys(db).sort().forEach(date => {
-                const e = db[date];
+            // Schleife über alle Tage des Jahres (Januar 0 bis Dezember 11)
+            const startDate = new Date(year, 0, 1);
+            const endDate = new Date(year, 11, 31);
+            
+            for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+                const dateKey = d.toISOString().split('T')[0];
+                const e = db[dateKey] || {};
+                
                 const row = [
-                    date,
+                    dateKey,
                     e.skip ? "JA" : "",
                     ...EXERCISES.map(ex => e[ex.id] || 0),
                     e.cardio || 0,
                     e.supps || ""
                 ];
                 rows.push(row);
-            });
+            }
 
             const ws = XLSX.utils.aoa_to_sheet(rows);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Fitness_Daten");
-            XLSX.writeFile(wb, `Fitness_Backup_${new Date().toISOString().split('T')[0]}.xlsx`);
+            XLSX.utils.book_append_sheet(wb, ws, "Fitness_" + year);
+            XLSX.writeFile(wb, `Fitness_FullYear_${year}.xlsx`);
         }
 
-        // App starten
         init();
     </script>
 </body>
