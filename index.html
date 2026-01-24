@@ -246,14 +246,55 @@
         function importExcel(e) {
             const reader = new FileReader();
             reader.onload = (event) => {
-                const wb = XLSX.read(new Uint8Array(event.target.result), {type: 'array'});
-                const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-                json.forEach(row => {
-                    if(row.Datum) db[row.Datum] = row;
-                });
-                localStorage.setItem('fitness_db_2026', JSON.stringify(db));
-                loadData();
-                alert("Import abgeschlossen!");
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, {type: 'array', cellDates: true});
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(firstSheet);
+
+                    json.forEach(row => {
+                        let dateStr = "";
+                        
+                        // Versuche das Datum zu identifizieren (Egal ob es "Datum" oder "date" heißt)
+                        let rawDate = row.Datum || row.datum || row.date || row.Date;
+
+                        if (rawDate) {
+                            if (rawDate instanceof Date) {
+                                // Wenn es ein echtes Excel-Datum ist
+                                dateStr = rawDate.toISOString().split('T')[0];
+                            } else if (typeof rawDate === 'string' && rawDate.includes('.')) {
+                                // Wenn es als Text "DD.MM.YYYY" vorliegt
+                                const parts = rawDate.split('.');
+                                if(parts.length === 3) {
+                                    dateStr = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                                }
+                            } else {
+                                // Fallback für YYYY-MM-DD Strings
+                                dateStr = rawDate.toString().split(' ')[0];
+                            }
+                        }
+
+                        if (dateStr && dateStr.startsWith('202')) {
+                            // Erstelle ein sauberes Objekt für die Datenbank
+                            db[dateStr] = {
+                                skip: row.skip == 1 || row.skip === true || row.skip === "JA" || row.Skip == 1,
+                                cardio: parseFloat(row.cardio || row.Ausdauer || 0),
+                                supps: row.supps || row.Supplements || "",
+                            };
+                            // Füge alle Übungen hinzu
+                            EXERCISES.forEach(ex => {
+                                db[dateStr][ex.id] = parseFloat(row[ex.id] || row[ex.n] || 0);
+                            });
+                        }
+                    });
+
+                    localStorage.setItem('fitness_db_2026', JSON.stringify(db));
+                    loadData();
+                    alert("Import erfolgreich! " + Object.keys(json).length + " Zeilen verarbeitet.");
+                } catch (err) {
+                    console.error(err);
+                    alert("Fehler beim Import: " + err.message);
+                }
             };
             reader.readAsArrayBuffer(e.target.files[0]);
         }
