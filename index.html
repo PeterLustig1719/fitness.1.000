@@ -7,89 +7,123 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { font-family: sans-serif; background-color: #0f172a; color: white; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background-color: #0f172a; color: white; -webkit-tap-highlight-color: transparent; }
         .stat-card { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 2px solid #3b82f6; }
-        input[type="number"] { background: transparent; width: 100%; font-size: 1.25rem; font-weight: bold; outline: none; color: white; }
-        select { appearance: none; background: #1e293b; color: white; padding: 5px 20px; border-radius: 10px; border: 1px solid #334155; font-weight: bold; }
+        input[type="number"] { background: transparent; width: 100%; font-size: 1.25rem; font-weight: bold; outline: none; color: white; -moz-appearance: textfield; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        select { appearance: none; -webkit-appearance: none; background: #1e293b; color: white; padding: 4px 16px; border-radius: 10px; border: 1px solid #334155; font-weight: bold; text-align-last: center; }
     </style>
 </head>
-<body class="pb-20">
+<body class="pb-24">
 
-    <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md p-4 border-b border-slate-800 shadow-xl">
+    <!-- EINGEFRORENER HEADER: Jahr, Tabs, Statistiken & Tages-Navigation -->
+    <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md px-4 pt-3 pb-3 border-b border-slate-800 shadow-2xl">
         <div class="max-w-md mx-auto">
-            <div class="flex justify-between items-center mb-4">
-                <button onclick="changeYear(-1)" class="text-blue-400 text-2xl px-4 font-bold">◀</button>
-                <div class="text-center">
-                    <span class="text-[10px] text-slate-500 block uppercase tracking-widest">Jahr</span>
-                    <select id="year-select" onchange="syncYearToDate()"></select>
+            <!-- Zeile 1: Jahres-Umschalter & Tab-Auswahl -->
+            <div class="flex justify-between items-center gap-2 mb-3">
+                <div class="flex items-center bg-slate-800 rounded-xl border border-slate-700 p-0.5">
+                    <button onclick="changeYear(-1)" class="text-blue-400 text-lg px-2.5 py-1 font-bold">◀</button>
+                    <select id="year-select" onchange="syncYearToDate()" class="border-0 bg-transparent text-sm px-1"></select>
+                    <button onclick="changeYear(1)" class="text-blue-400 text-lg px-2.5 py-1 font-bold">▶</button>
                 </div>
-                <button onclick="changeYear(1)" class="text-blue-400 text-2xl px-4 font-bold">▶</button>
-            </div>
 
-            <div class="grid grid-cols-2 gap-3 mb-4">
-                <div class="stat-card p-3 rounded-2xl text-center shadow-lg">
-                    <p class="text-[10px] text-blue-400 font-bold uppercase tracking-tighter">Schnitt Woche (A1)</p>
-                    <p id="val-a1" class="text-3xl font-black">0</p>
-                    <p class="text-[8px] text-slate-500 uppercase">Bereinigt (ohne Krank)</p>
-                </div>
-                <div class="stat-card p-3 rounded-2xl text-center border-yellow-500/50 shadow-lg">
-                    <p class="text-[10px] text-yellow-500 font-bold uppercase tracking-tighter">Real-Schnitt (B1)</p>
-                    <p id="val-b1" class="text-3xl font-black">0</p>
-                    <p class="text-[8px] text-slate-500 uppercase">Jahressumme / Wochen</p>
+                <!-- Tab Switcher -->
+                <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-bold">
+                    <button id="tab-tracker" onclick="switchTab('tracker')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white transition-colors">
+                        Training
+                    </button>
+                    <button id="tab-months" onclick="switchTab('months')" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors">
+                        Monate
+                    </button>
                 </div>
             </div>
 
+            <!-- Zeile 2: Haupt-Averages (A1 und B1) -->
+            <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+                <div class="stat-card p-2.5 rounded-2xl text-center shadow-lg">
+                    <p class="text-[9px] text-blue-400 font-bold uppercase tracking-tighter">Schnitt Woche (A1)</p>
+                    <p id="val-a1" class="text-2xl font-black leading-tight">0</p>
+                    <p class="text-[8px] text-slate-400 uppercase">Bereinigt (ohne Krank)</p>
+                </div>
+                <div class="stat-card p-2.5 rounded-2xl text-center border-yellow-500/50 shadow-lg">
+                    <p class="text-[9px] text-yellow-500 font-bold uppercase tracking-tighter">Real-Schnitt (B1)</p>
+                    <p id="val-b1" class="text-2xl font-black leading-tight">0</p>
+                    <p class="text-[8px] text-slate-400 uppercase">Jahressumme / Wochen</p>
+                </div>
+            </div>
+
+            <!-- Zeile 3: Detail-Stats -->
             <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
-                <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
-                    <p class="text-slate-400 uppercase text-[9px]">Woche</p>
+                <div class="bg-slate-800 py-1.5 px-2 rounded-xl border border-slate-700">
+                    <p class="text-slate-400 uppercase text-[8px]">Woche</p>
                     <p id="stat-week" class="font-bold text-orange-400 text-sm">0</p>
                 </div>
-                <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
-                    <p class="text-slate-400 uppercase text-[9px]">Monat</p>
+                <div class="bg-slate-800 py-1.5 px-2 rounded-xl border border-slate-700">
+                    <p class="text-slate-400 uppercase text-[8px]">Monat</p>
                     <p id="stat-month" class="font-bold text-blue-400 text-sm">0</p>
                 </div>
-                <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
-                    <p class="text-slate-400 uppercase text-[9px]">Jahr Gesamt</p>
+                <div class="bg-slate-800 py-1.5 px-2 rounded-xl border border-slate-700">
+                    <p class="text-slate-400 uppercase text-[8px]">Jahr Gesamt</p>
                     <p id="stat-year" class="font-bold text-purple-400 text-sm">0</p>
                 </div>
+            </div>
+
+            <!-- Zeile 4: Eingefrorene Tages-Navigation (nur im Training-Tab sichtbar) -->
+            <div id="day-nav-bar" class="flex items-center justify-between bg-slate-800 rounded-2xl p-1 mt-2.5 border border-slate-700 shadow-inner">
+                <button onclick="changeDay(-1)" class="w-11 h-10 text-blue-400 text-lg font-bold active:scale-90">◀</button>
+                <input type="date" id="main-date" class="bg-transparent text-white font-bold text-base outline-none cursor-pointer text-center" onchange="loadData()">
+                <button onclick="changeDay(1)" class="w-11 h-10 text-blue-400 text-lg font-bold active:scale-90">▶</button>
             </div>
         </div>
     </header>
 
-    <main class="max-w-md mx-auto p-4 space-y-4">
-        <div class="flex items-center justify-between bg-slate-800 rounded-2xl p-2 border border-slate-700 shadow-inner">
-            <button onclick="changeDay(-1)" class="w-12 h-12 text-blue-400 text-xl font-bold">◀</button>
-            <input type="date" id="main-date" class="bg-transparent text-white font-bold text-lg outline-none cursor-pointer" onchange="loadData()">
-            <button onclick="changeDay(1)" class="w-12 h-12 text-blue-400 text-xl font-bold">▶</button>
-        </div>
-
-        <label class="flex items-center justify-between bg-red-900/20 p-4 rounded-2xl border border-red-500/30 active:scale-95 transition-transform">
+    <!-- ANSICHT 1: TRAINING (Tageseingabe) -->
+    <main id="view-tracker" class="max-w-md mx-auto p-4 space-y-4">
+        <!-- Krank / Skip Schalter -->
+        <label class="flex items-center justify-between bg-red-900/20 p-3.5 rounded-2xl border border-red-500/30 active:scale-[0.99] transition-transform cursor-pointer">
             <div>
-                <p class="font-bold text-red-300">KRANK / SKIP</p>
-                <p class="text-[10px] text-red-400/60 uppercase font-semibold">Zählt nicht für A1 Schnitt</p>
+                <p class="font-bold text-red-300 text-sm">KRANK / SKIP</p>
+                <p class="text-[10px] text-red-400/70 uppercase font-semibold">Zählt nicht für A1 Schnitt</p>
             </div>
-            <input type="checkbox" id="inp-skip" class="w-8 h-8 rounded-lg accent-red-600" onchange="saveData()">
+            <input type="checkbox" id="inp-skip" class="w-7 h-7 rounded-lg accent-red-600" onchange="saveData()">
         </label>
 
+        <!-- Übungs-Gitter mit Wochen- & Jahreszähler -->
         <div id="exercise-grid" class="grid grid-cols-2 gap-3"></div>
 
+        <!-- Ausdauer & Supplements -->
         <div class="grid grid-cols-2 gap-3">
             <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
-                <p class="text-[10px] text-slate-500 uppercase font-bold mb-1">Ausdauer (Ts/Bk/L)</p>
-                <input type="number" id="inp-cardio" placeholder="0" step="0.1" onchange="saveData()">
+                <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">Ausdauer (Ts/Bk/L)</p>
+                <input type="number" id="inp-cardio" placeholder="0" step="0.1" oninput="saveData()">
             </div>
             <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
-                <p class="text-[10px] text-slate-500 uppercase font-bold mb-1">Supplements</p>
-                <input type="text" id="inp-supps" placeholder="-" class="bg-transparent w-full font-bold outline-none text-white" onchange="saveData()">
+                <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">Supplements</p>
+                <input type="text" id="inp-supps" placeholder="-" class="bg-transparent w-full font-bold outline-none text-white text-lg" oninput="saveData()">
             </div>
         </div>
 
-        <div class="pt-6">
-            <button onclick="exportExcel()" class="w-full bg-slate-700 hover:bg-slate-600 p-4 rounded-2xl font-bold text-white shadow-lg transition-colors flex items-center justify-center gap-2">
-                📥 EXCEL EXPORT (GANZES JAHR)
+        <!-- Backup & Wiederherstellung (Excel Export & Import) -->
+        <div class="pt-4 grid grid-cols-2 gap-3">
+            <button onclick="exportExcel()" class="bg-slate-700 hover:bg-slate-600 p-3.5 rounded-2xl font-bold text-xs text-white shadow-lg transition-colors flex items-center justify-center gap-1.5 border border-slate-600">
+                📥 EXCEL EXPORT
             </button>
+            <label class="bg-blue-600 hover:bg-blue-500 p-3.5 rounded-2xl font-bold text-xs text-white shadow-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                📂 EXCEL IMPORT
+                <input type="file" id="excel-upload" class="hidden" accept=".xlsx, .xls, .csv" onchange="importExcel(event)">
+            </label>
         </div>
     </main>
+
+    <!-- ANSICHT 2: MONATSÜBERSICHT -->
+    <section id="view-months" class="hidden max-w-md mx-auto p-4 space-y-3">
+        <div class="flex justify-between items-center px-1">
+            <h2 id="months-title" class="text-sm font-bold uppercase tracking-wider text-slate-300">Monatsübersicht 2026</h2>
+            <span class="text-[10px] text-slate-400">Richtwert: ~4.333 / Monat</span>
+        </div>
+
+        <div id="months-list" class="space-y-2.5"></div>
+    </section>
 
     <script>
         const EXERCISES = [
@@ -104,61 +138,119 @@
             { id: 'bt', n: 'Bi/Tri-zeps', w: 1 }
         ];
 
+        const MONTH_NAMES = [
+            'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+            'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+        ];
+
         let db = JSON.parse(localStorage.getItem('fitness_db_2026') || '{}');
+        let activeTab = 'tracker';
+
+        function toLocalISO(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function parseLocalDate(dateStr) {
+            const parts = dateStr.split('-');
+            return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        }
 
         function init() {
+            // Übungskarten inklusive kleinem Wochen- und Jahreszähler generieren
             const grid = document.getElementById('exercise-grid');
             grid.innerHTML = EXERCISES.map(ex => `
-                <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700 shadow-sm">
-                    <p class="text-[10px] text-slate-500 uppercase font-bold mb-1">${ex.n}</p>
-                    <input type="number" id="inp-${ex.id}" placeholder="0" onchange="saveData()">
+                <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700 shadow-sm flex flex-col justify-between">
+                    <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">${ex.n}</p>
+                    <input type="number" id="inp-${ex.id}" placeholder="0" oninput="saveData()">
+                    <div class="flex justify-between items-center mt-2 pt-1.5 border-t border-slate-700/70 text-[10px] text-slate-400">
+                        <span>W: <strong id="ex-week-${ex.id}" class="text-orange-400 font-semibold">0</strong></span>
+                        <span>J: <strong id="ex-year-${ex.id}" class="text-purple-400 font-semibold">0</strong></span>
+                    </div>
                 </div>
             `).join('');
 
+            // Jahr-Auswahl befüllen (ab 2026)
             const sel = document.getElementById('year-select');
-            for(let y=2026; y<=2035; y++) {
+            const maxYear = Math.max(new Date().getFullYear() + 5, 2035);
+            for (let y = 2026; y <= maxYear; y++) {
                 sel.options[sel.options.length] = new Option("JAHR " + y, y);
             }
 
+            // Startdatum festlegen
             const now = new Date();
-            const start = new Date('2026-01-01');
+            const start = new Date(2026, 0, 1);
+            const initDate = now < start ? start : now;
             const dateField = document.getElementById('main-date');
-            dateField.valueAsDate = now < start ? start : now;
-            document.getElementById('year-select').value = dateField.value.split('-')[0];
+            dateField.value = toLocalISO(initDate);
+            document.getElementById('year-select').value = initDate.getFullYear();
 
             loadData();
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const trackerView = document.getElementById('view-tracker');
+            const monthsView = document.getElementById('view-months');
+            const dayNav = document.getElementById('day-nav-bar');
+            const btnTracker = document.getElementById('tab-tracker');
+            const btnMonths = document.getElementById('tab-months');
+
+            if (tab === 'tracker') {
+                trackerView.classList.remove('hidden');
+                dayNav.classList.remove('hidden');
+                monthsView.classList.add('hidden');
+                btnTracker.className = "px-3 py-1.5 rounded-lg bg-blue-600 text-white transition-colors";
+                btnMonths.className = "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors";
+            } else {
+                trackerView.classList.add('hidden');
+                dayNav.classList.add('hidden');
+                monthsView.classList.remove('hidden');
+                btnMonths.className = "px-3 py-1.5 rounded-lg bg-blue-600 text-white transition-colors";
+                btnTracker.className = "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors";
+                renderMonthlyView();
+            }
         }
 
         function changeYear(dir) {
             const sel = document.getElementById('year-select');
             let val = parseInt(sel.value) + dir;
-            if(val < 2026) val = 2026;
-            if(val > 2035) val = 2035;
+            if (val < 2026) val = 2026;
+            if (val > parseInt(sel.options[sel.options.length - 1].value)) return;
             sel.value = val;
             syncYearToDate();
         }
 
         function syncYearToDate() {
-            const year = document.getElementById('year-select').value;
+            const year = parseInt(document.getElementById('year-select').value);
             const dateInput = document.getElementById('main-date');
-            const currentParts = dateInput.value.split('-'); 
-            dateInput.value = year + '-' + currentParts[1] + '-' + currentParts[2];
+            const currentParts = dateInput.value.split('-');
+            let month = parseInt(currentParts[1]);
+            let day = parseInt(currentParts[2]);
+            // Schaltjahr-Schutz für 29. Februar
+            const maxDayInMonth = new Date(year, month, 0).getDate();
+            if (day > maxDayInMonth) day = maxDayInMonth;
+
+            dateInput.value = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             loadData();
         }
 
         function changeDay(dir) {
-            const d = new Date(document.getElementById('main-date').value);
+            const d = parseLocalDate(document.getElementById('main-date').value);
             d.setDate(d.getDate() + dir);
-            if(d.getFullYear() < 2026) return;
-            document.getElementById('main-date').valueAsDate = d;
+            if (d.getFullYear() < 2026) return;
+            document.getElementById('main-date').value = toLocalISO(d);
             document.getElementById('year-select').value = d.getFullYear();
             loadData();
         }
 
         function loadData() {
             const dateStr = document.getElementById('main-date').value;
+            if (!dateStr) return;
             const data = db[dateStr] || {};
-            EXERCISES.forEach(ex => document.getElementById('inp-'+ex.id).value = data[ex.id] || '');
+            EXERCISES.forEach(ex => document.getElementById('inp-' + ex.id).value = data[ex.id] || '');
             document.getElementById('inp-cardio').value = data.cardio || '';
             document.getElementById('inp-supps').value = data.supps || '';
             document.getElementById('inp-skip').checked = !!data.skip;
@@ -167,28 +259,28 @@
 
         function saveData() {
             const dateStr = document.getElementById('main-date').value;
+            if (!dateStr) return;
             db[dateStr] = {
                 cardio: parseFloat(document.getElementById('inp-cardio').value) || 0,
                 supps: document.getElementById('inp-supps').value,
                 skip: document.getElementById('inp-skip').checked
             };
             EXERCISES.forEach(ex => {
-                db[dateStr][ex.id] = parseFloat(document.getElementById('inp-'+ex.id).value) || 0;
+                db[dateStr][ex.id] = parseFloat(document.getElementById('inp-' + ex.id).value) || 0;
             });
             localStorage.setItem('fitness_db_2026', JSON.stringify(db));
             calculateStats();
         }
 
         function getISOWeek(d) {
-            const date = new Date(d.getTime());
-            date.setHours(0,0,0,0);
-            date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
-            const week1 = new Date(date.getFullYear(), 0, 4);
-            return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+            const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
+            const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+            return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
         }
 
         function calculateStats() {
-            const selDate = new Date(document.getElementById('main-date').value);
+            const selDate = parseLocalDate(document.getElementById('main-date').value);
             const currentYear = selDate.getFullYear();
             const currentMonth = selDate.getMonth();
             const currentWeek = getISOWeek(selDate);
@@ -196,59 +288,243 @@
 
             let yearTotal = 0, monthTotal = 0, weekTotal = 0, skipDays = 0;
 
-            Object.keys(db).forEach(dKey => {
-                const d = new Date(dKey);
-                if(d.getFullYear() !== currentYear) return;
-                const entry = db[dKey];
-                let points = 0;
-                EXERCISES.forEach(ex => points += (entry[ex.id] || 0) * ex.w);
-                if(entry.skip) skipDays++; else yearTotal += points;
-                if(d.getMonth() === currentMonth) monthTotal += points;
-                if(getISOWeek(d) === currentWeek) weekTotal += points;
+            // Zähler pro Übung (Woche & Jahr)
+            const exYearReps = {};
+            const exWeekReps = {};
+            EXERCISES.forEach(ex => {
+                exYearReps[ex.id] = 0;
+                exWeekReps[ex.id] = 0;
             });
 
-            let weeksElapsed;
-            if(currentYear < today.getFullYear()) { weeksElapsed = 52.14; }
-            else if (currentYear > today.getFullYear()) { weeksElapsed = 0; }
-            else { weeksElapsed = Math.max(1, getISOWeek(today)); }
+            Object.keys(db).forEach(dKey => {
+                if (!dKey || !dKey.includes('-')) return;
+                const d = parseLocalDate(dKey);
+                if (d.getFullYear() !== currentYear) return;
 
-            const daysSinceStart = Math.ceil((today - new Date(currentYear,0,1)) / 86400000) || 1;
-            const daysTeiler = currentYear < today.getFullYear() ? 365 : daysSinceStart;
+                const entry = db[dKey];
+                const isSameMonth = d.getMonth() === currentMonth;
+                const isSameWeek = getISOWeek(d) === currentWeek;
+
+                let points = 0;
+                EXERCISES.forEach(ex => {
+                    const reps = parseFloat(entry[ex.id]) || 0;
+                    points += reps * ex.w;
+                    if (!entry.skip) {
+                        exYearReps[ex.id] += reps;
+                        if (isSameWeek) exWeekReps[ex.id] += reps;
+                    }
+                });
+
+                if (entry.skip) {
+                    skipDays++;
+                } else {
+                    yearTotal += points;
+                    if (isSameMonth) monthTotal += points;
+                    if (isSameWeek) weekTotal += points;
+                }
+            });
+
+            // Übungszähler aktualisieren
+            EXERCISES.forEach(ex => {
+                document.getElementById('ex-week-' + ex.id).innerText = exWeekReps[ex.id].toLocaleString('de-DE');
+                document.getElementById('ex-year-' + ex.id).innerText = exYearReps[ex.id].toLocaleString('de-DE');
+            });
+
+            // Teiler für Schnitte berechnen
+            let weeksElapsed;
+            if (currentYear < today.getFullYear()) {
+                weeksElapsed = 52.14;
+            } else if (currentYear > today.getFullYear()) {
+                weeksElapsed = 0;
+            } else {
+                weeksElapsed = Math.max(1, getISOWeek(today));
+            }
+
+            const startOfYear = new Date(currentYear, 0, 1);
+            const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            const daysSinceStart = Math.floor((todayMidnight - startOfYear) / 86400000) + 1;
+            const daysTeiler = currentYear < today.getFullYear() ? 365 : Math.max(1, daysSinceStart);
             const activeDays = Math.max(1, daysTeiler - skipDays);
-            
+
             document.getElementById('val-a1').innerText = weeksElapsed === 0 ? "0" : Math.round((yearTotal / activeDays) * 7).toLocaleString('de-DE');
             document.getElementById('val-b1').innerText = weeksElapsed === 0 ? "0" : Math.round(yearTotal / weeksElapsed).toLocaleString('de-DE');
             document.getElementById('stat-week').innerText = Math.round(weekTotal).toLocaleString('de-DE');
             document.getElementById('stat-month').innerText = Math.round(monthTotal).toLocaleString('de-DE');
             document.getElementById('stat-year').innerText = Math.round(yearTotal).toLocaleString('de-DE');
+
+            if (activeTab === 'months') {
+                renderMonthlyView();
+            }
+        }
+
+        function renderMonthlyView() {
+            const year = parseInt(document.getElementById('year-select').value);
+            document.getElementById('months-title').innerText = `Monatsübersicht ${year}`;
+
+            const monthlyPoints = new Array(12).fill(0);
+            const monthlyCardio = new Array(12).fill(0);
+            const monthlySkips = new Array(12).fill(0);
+
+            Object.keys(db).forEach(dKey => {
+                if (!dKey || !dKey.includes('-')) return;
+                const d = parseLocalDate(dKey);
+                if (d.getFullYear() !== year) return;
+
+                const m = d.getMonth();
+                const entry = db[dKey];
+                if (entry.skip) {
+                    monthlySkips[m]++;
+                } else {
+                    let pts = 0;
+                    EXERCISES.forEach(ex => pts += (parseFloat(entry[ex.id]) || 0) * ex.w);
+                    monthlyPoints[m] += pts;
+                }
+                monthlyCardio[m] += parseFloat(entry.cardio) || 0;
+            });
+
+            const today = new Date();
+            const monthlyTarget = 52000 / 12; // ~4.333 Wdh pro Monat
+            const list = document.getElementById('months-list');
+
+            list.innerHTML = MONTH_NAMES.map((name, idx) => {
+                const pts = Math.round(monthlyPoints[idx]);
+                const pct = Math.min(100, Math.round((pts / monthlyTarget) * 100));
+                const isCurrent = (year === today.getFullYear() && idx === today.getMonth());
+                const barColor = pts >= monthlyTarget ? 'bg-green-500' : 'bg-blue-500';
+
+                let metaParts = [];
+                if (monthlyCardio[idx] > 0) metaParts.push(`Ausdauer: ${monthlyCardio[idx].toLocaleString('de-DE')} h`);
+                if (monthlySkips[idx] > 0) metaParts.push(`Skip: ${monthlySkips[idx]} T.`);
+                const metaText = metaParts.length > 0 ? metaParts.join(' • ') : `${pct}% vom Monatsziel`;
+
+                return `
+                    <div onclick="jumpToMonth(${year}, ${idx})" class="bg-slate-800 p-3.5 rounded-2xl border ${isCurrent ? 'border-blue-500' : 'border-slate-700'} active:scale-[0.99] transition-transform cursor-pointer">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-white">${name}</span>
+                                ${isCurrent ? '<span class="text-[9px] bg-blue-600/30 text-blue-300 border border-blue-500/40 px-1.5 py-0.5 rounded-md font-bold uppercase">Aktuell</span>' : ''}
+                            </div>
+                            <span class="font-black text-base ${pts >= monthlyTarget ? 'text-green-400' : 'text-blue-300'}">
+                                ${pts.toLocaleString('de-DE')} <span class="text-[10px] font-normal text-slate-400">Wdh.</span>
+                            </span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-full h-1.5 mb-1.5 overflow-hidden">
+                            <div class="${barColor} h-1.5 rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>${metaText}</span>
+                            <span>${pct}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function jumpToMonth(year, monthIdx) {
+            const today = new Date();
+            const day = (year === today.getFullYear() && monthIdx === today.getMonth()) ? today.getDate() : 1;
+            document.getElementById('main-date').value = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            switchTab('tracker');
+            loadData();
         }
 
         function exportExcel() {
-            const year = document.getElementById('year-select').value;
+            const year = parseInt(document.getElementById('year-select').value);
             const rows = [["Datum", "Skip/Krank", ...EXERCISES.map(e => e.n), "Ausdauer", "Supplements"]];
-            
-            // Schleife über alle Tage des Jahres (Januar 0 bis Dezember 11)
+
             const startDate = new Date(year, 0, 1);
             const endDate = new Date(year, 11, 31);
-            
+
             for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-                const dateKey = d.toISOString().split('T')[0];
+                const dateKey = toLocalISO(d);
                 const e = db[dateKey] || {};
-                
-                const row = [
+                rows.push([
                     dateKey,
                     e.skip ? "JA" : "",
                     ...EXERCISES.map(ex => e[ex.id] || 0),
                     e.cardio || 0,
                     e.supps || ""
-                ];
-                rows.push(row);
+                ]);
             }
 
             const ws = XLSX.utils.aoa_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Fitness_" + year);
             XLSX.writeFile(wb, `Fitness_FullYear_${year}.xlsx`);
+        }
+
+        function importExcel(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+                    let importedDays = 0;
+                    rows.forEach((row, index) => {
+                        if (index === 0 || !row[0]) return;
+
+                        let dateStr = "";
+                        const rawDate = row[0];
+
+                        if (rawDate instanceof Date) {
+                            dateStr = toLocalISO(rawDate);
+                        } else if (typeof rawDate === 'number') {
+                            const utcDays = Math.floor(rawDate - 25569);
+                            const d = new Date(utcDays * 86400 * 1000);
+                            dateStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+                        } else if (typeof rawDate === 'string') {
+                            const clean = rawDate.trim().split(' ')[0];
+                            if (clean.includes('.')) {
+                                const p = clean.split('.');
+                                if (p.length === 3) {
+                                    dateStr = `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+                                }
+                            } else {
+                                dateStr = clean;
+                            }
+                        }
+
+                        if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+                            const skip = (row[1] == 1 || String(row[1]).toUpperCase() === "JA" || row[1] === true);
+                            const entry = {
+                                skip: skip,
+                                kz: parseFloat(row[2]) || 0,
+                                ru: parseFloat(row[3]) || 0,
+                                br: parseFloat(row[4]) || 0,
+                                sc: parseFloat(row[5]) || 0,
+                                di: parseFloat(row[6]) || 0,
+                                ba: parseFloat(row[7]) || 0,
+                                be: parseFloat(row[8]) || 0,
+                                wa: parseFloat(row[9]) || 0,
+                                bt: parseFloat(row[10]) || 0,
+                                cardio: parseFloat(row[11]) || 0,
+                                supps: row[12] ? String(row[12]).trim() : ""
+                            };
+
+                            const hasValues = entry.skip || entry.cardio > 0 || entry.supps !== "" ||
+                                EXERCISES.some(ex => entry[ex.id] > 0);
+
+                            if (hasValues) {
+                                db[dateStr] = entry;
+                                importedDays++;
+                            }
+                        }
+                    });
+
+                    localStorage.setItem('fitness_db_2026', JSON.stringify(db));
+                    e.target.value = '';
+                    loadData();
+                    alert(`Import erfolgreich! ${importedDays} Trainingstage wurden übernommen.`);
+                } catch (err) {
+                    alert("Fehler beim Import: " + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
         }
 
         init();
